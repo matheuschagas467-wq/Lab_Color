@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratório de Cores — ArtEduca</title>
+<style>
+:root {
+  --ink:    #0b0b10;
+  --ink2:   #13131c;
+  --ink3:   #1e1e2a;
+  --ink4:   #272736;
+  --border: rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.13);
+  --text:   #e8e8f0;
+  --muted:  #7a7a96;
+  --radius: 12px;
+  --rsm:    8px;
+  --font:   'Segoe UI', system-ui, sans-serif;
+  --mono:   'SF Mono','Fira Code',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{font-family:var(--font);background:var(--ink);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── Header ── */
+.app-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;
+  background:var(--ink2);
+  border-bottom:1px solid var(--border);
+}
+.app-header h1{font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px}
+.app-header h1 span{font-size:22px}
+.header-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.header-badge{
+  font-size:11px;padding:4px 12px;border-radius:20px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--border2);
+  color:var(--muted);
+}
+
+/* ── Layout ── */
+.lab-layout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0;
+  height:calc(100vh - 57px);
+}
+.panel{
+  padding:22px 24px;
+  overflow-y:auto;
+  border-right:1px solid var(--border);
+}
+.panel:last-child{border-right:none}
+
+/* ── Section titles ── */
+.sec-title{
+  font-size:10px;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:10px;
+}
+.section{margin-bottom:22px}
+
+/* ── Color wheel ── */
+.wheel-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  margin-bottom:22px;
+}
+#wheel{
+  border-radius:50%;cursor:crosshair;
+  box-shadow:0 0 0 1px var(--border2), 0 8px 32px rgba(0,0,0,0.5);
+  display:block;
+}
+.selected-swatch{
+  width:100%;height:52px;border-radius:var(--rsm);
+  border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:14px;font-weight:600;
+  letter-spacing:.06em;transition:background .2s,color .2s;
+  cursor:pointer;position:relative;
+}
+.selected-swatch .copy-hint{
+  position:absolute;right:12px;font-size:10px;opacity:0.5;
+}
+
+/* ── Sliders ── */
+.slider-group{margin-bottom:10px}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.slider-row label{
+  font-size:12px;color:var(--muted);
+  min-width:22px;font-family:var(--mono);font-weight:600;
+}
+.slider-row input[type=range]{
+  flex:1;height:4px;
+  -webkit-appearance:none;appearance:none;
+  border-radius:2px;outline:none;cursor:pointer;
+}
+.slider-row input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:#fff;border:2px solid var(--border2);cursor:pointer;
+}
+.slider-val{
+  font-size:11px;font-family:var(--mono);
+  color:var(--text);min-width:38px;text-align:right;
+}
+
+/* ── Paint palette ── */
+.paint-palette{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:6px;
+  margin-bottom:14px;
+}
+.paint-dot{
+  aspect-ratio:1;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:transform .12s,border-color .12s;
+  position:relative;
+}
+.paint-dot:hover{transform:scale(1.12)}
+.paint-dot.active{border-color:#fff;transform:scale(1.12)}
+.paint-dot .paint-tooltip{
+  position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:var(--ink3);border:1px solid var(--border2);
+  color:var(--text);font-size:10px;padding:3px 7px;border-radius:4px;
+  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;
+  z-index:10;
+}
+.paint-dot:hover .paint-tooltip{opacity:1}
+
+/* ── Mix area ── */
+.mix-area{
+  background:var(--ink3);border-radius:var(--rsm);
+  padding:14px;border:1px solid var(--border);
+}
+.mix-row{display:flex;align-items:center;gap:10px}
+.mix-slot{
+  width:52px;height:52px;border-radius:var(--rsm);
+  border:2px dashed var(--border2);cursor:pointer;
+  transition:border-color .15s,transform .12s;
+  flex-shrink:0;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:var(--muted);
+}
+.mix-slot:hover{border-color:var(--border2);transform:scale(1.05)}
+.mix-slot.selected{border-color:#fff;border-style:solid}
+.mix-slot.filled{border-style:solid;border-color:transparent}
+.mix-plus{font-size:20px;color:var(--muted);flex-shrink:0}
+.mix-equals{font-size:20px;color:var(--muted);flex-shrink:0}
+.mix-result{
+  flex:1;height:52px;border-radius:var(--rsm);
+  border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-family:var(--mono);color:var(--muted);
+}
+.mix-name{
+  font-size:12px;color:var(--muted);text-align:center;
+  margin-top:8px;font-style:italic;
+}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:2px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.tab{
+  padding:9px 16px;font-size:13px;cursor:pointer;
+  color:var(--muted);border-bottom:2px solid transparent;
+  background:transparent;border-top:none;border-left:none;border-right:none;
+  font-family:var(--font);transition:all .15s;
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--text);border-bottom-color:#fff}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* ── Harmony ── */
+.harmony-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.harm-btn{
+  padding:5px 12px;font-size:12px;border-radius:20px;
+  border:1px solid var(--border2);background:transparent;
+  color:var(--muted);cursor:pointer;font-family:var(--font);
+  transition:all .15s;
+}
+.harm-btn:hover{color:var(--text);border-color:var(--border2)}
+.harm-btn.active{background:rgba(255,255,255,0.08);border-color:var(--border2);color:var(--text)}
+
+.harmony-swatches{
+  display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;
+}
+.harm-sw-wrap{text-align:center;flex:1;min-width:60px}
+.harm-sw{
+  width:100%;height:48px;border-radius:var(--rsm);
+  border:1px solid var(--border2);margin-bottom:4px;
+  transition:transform .15s;cursor:pointer;
+}
+.harm-sw:hover{transform:scale(1.05)}
+.harm-sw-hex{font-size:10px;font-family:var(--mono);color:var(--muted)}
+
+.harmony-info-box{
+  background:var(--ink3);border-radius:var(--rsm);
+  padding:12px 14px;font-size:12.5px;color:var(--muted);
+  line-height:1.7;border-left:3px solid rgba(255,255,255,0.15);
+}
+.harmony-info-box strong{color:var(--text);font-weight:600}
+
+/* ── Harmony wheel ── */
+.harmony-wheel-wrap{
+  display:flex;justify-content:center;margin-top:16px;
+}
+#harmony-wheel{border-radius:50%;display:block}
+
+/* ── Psychology cards ── */
+.psico-header{
+  display:flex;align-items:center;gap:10px;
+  background:var(--ink3);border-radius:var(--rsm);
+  padding:12px 14px;margin-bottom:12px;
+  border-left:4px solid #fff;
+}
+.psico-name{font-size:15px;font-weight:600;margin-bottom:2px}
+.psico-emo{font-size:12px;color:var(--muted)}
+.psico-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.psico-card{
+  background:var(--ink3);border-radius:var(--rsm);
+  padding:12px;border:1px solid var(--border);
+}
+.psico-card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;color:var(--muted)}
+.psico-card-text{font-size:12px;color:var(--text);line-height:1.6}
+
+/* ── Properties ── */
+.prop-swatch{
+  width:100%;height:80px;border-radius:var(--rsm);
+  margin-bottom:14px;border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:16px;font-weight:700;
+  letter-spacing:.04em;cursor:pointer;
+}
+.prop-table{background:var(--ink3);border-radius:var(--rsm);overflow:hidden;margin-bottom:12px}
+.prop-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 14px;border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+.prop-row:last-child{border-bottom:none}
+.prop-key{color:var(--muted)}
+.prop-val{font-family:var(--mono);font-weight:500;color:var(--text)}
+.prop-desc{
+  background:var(--ink3);border-radius:var(--rsm);
+  padding:12px 14px;font-size:12.5px;color:var(--muted);line-height:1.7;
+}
+.prop-desc strong{color:var(--text)}
+
+/* ── Info box ── */
+.info-box{
+  background:var(--ink3);border:1px solid var(--border);
+  border-radius:var(--rsm);padding:12px 14px;
+  font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px;
+}
+.info-box strong{color:var(--text)}
+
+/* ── Copied toast ── */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink3);border:1px solid var(--border2);
+  color:var(--text);padding:10px 20px;border-radius:var(--radius);
+  font-size:13px;pointer-events:none;opacity:0;
+  transition:all .25s;z-index:999;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .lab-layout{grid-template-columns:1fr;height:auto}
+  .panel{border-right:none;border-bottom:1px solid var(--border)}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <h1><span>🎨</span> Laboratório de Cores</h1>
+    <div class="header-sub">Círculo cromático · Mistura de tintas · Harmonias · Psicologia das cores</div>
+  </div>
+  <div class="header-badge">ArtEduca · Módulo 2</div>
+</header>
+
+<div class="lab-layout">
+
+  <!-- ══ PAINEL ESQUERDO: Roda + Mistura ══ -->
+  <div class="panel">
+
+    <div class="section">
+      <div class="sec-title">Círculo Cromático — Clique para selecionar</div>
+      <div class="wheel-wrap">
+        <canvas id="wheel" width="220" height="220" title="Clique para selecionar a cor"></canvas>
+        <div class="selected-swatch" id="selected-swatch" onclick="copySwatch()">
+          <span id="selected-hex">#FF0000</span>
+          <span class="copy-hint">clique para copiar</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-title">Ajuste fino — HSL</div>
+      <div class="slider-group">
+        <div class="slider-row">
+          <label>H</label>
+          <input type="range" id="sl-h" min="0" max="360" value="0"
+            style="background:linear-gradient(to right,hsl(0,100%,50%),hsl(60,100%,50%),hsl(120,100%,50%),hsl(180,100%,50%),hsl(240,100%,50%),hsl(300,100%,50%),hsl(360,100%,50%))"
+            oninput="updateFromHSL()">
+          <span class="slider-val" id="v-h">0°</span>
+        </div>
+        <div class="slider-row">
+          <label>S</label>
+          <input type="range" id="sl-s" min="0" max="100" value="100" oninput="updateFromHSL()">
+          <span class="slider-val" id="v-s">100%</span>
+        </div>
+        <div class="slider-row">
+          <label>L</label>
+          <input type="range" id="sl-l" min="0" max="100" value="50" oninput="updateFromHSL()">
+          <span class="slider-val" id="v-l">50%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-title">Paleta de Tintas — Clique para selecionar</div>
+      <div class="paint-palette" id="paint-palette"></div>
+
+      <div class="sec-title">Mistura de Cores (RYB)</div>
+      <div class="mix-area">
+        <div class="mix-row">
+          <div class="mix-slot" id="mix-a" onclick="selectMixSlot('a')" title="Clique para definir como cor A">
+            <span id="mix-a-label">A</span>
+          </div>
+          <div class="mix-plus">+</div>
+          <div class="mix-slot" id="mix-b" onclick="selectMixSlot('b')" title="Clique para definir como cor B">
+            <span id="mix-b-label">B</span>
+          </div>
+          <div class="mix-equals">=</div>
+          <div class="mix-result" id="mix-result">?</div>
+        </div>
+        <div class="mix-name" id="mix-name">Selecione duas cores e veja o resultado</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ PAINEL DIREITO: Teoria ══ -->
+  <div class="panel">
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(this,'harmonias')">Harmonias</button>
+      <button class="tab" onclick="switchTab(this,'psicologia')">Psicologia</button>
+      <button class="tab" onclick="switchTab(this,'propriedades')">Propriedades</button>
+      <button class="tab" onclick="switchTab(this,'teoria')">Teoria</button>
+    </div>
+
+    <!-- ── HARMONIAS ── -->
+    <div class="tab-pane active" id="pane-harmonias">
+      <div class="sec-title">Tipo de harmonia cromática</div>
+      <div class="harmony-btns" id="harmony-btns">
+        <button class="harm-btn active" onclick="setHarmony('complementar',this)">Complementar</button>
+        <button class="harm-btn" onclick="setHarmony('análoga',this)">Análoga</button>
+        <button class="harm-btn" onclick="setHarmony('triádica',this)">Triádica</button>
+        <button class="harm-btn" onclick="setHarmony('split',this)">Split-comp.</button>
+        <button class="harm-btn" onclick="setHarmony('tetrádica',this)">Tetrádica</button>
+        <button class="harm-btn" onclick="setHarmony('monocromática',this)">Monocromática</button>
+      </div>
+
+      <div class="harmony-swatches" id="harmony-swatches"></div>
+      <div class="harmony-info-box" id="harmony-info"></div>
+      <div class="harmony-wheel-wrap">
+        <canvas id="harmony-wheel" width="180" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- ── PSICOLOGIA ── -->
+    <div class="tab-pane" id="pane-psicologia">
+      <div class="sec-title">Significado da cor selecionada</div>
+      <div class="psico-header" id="psico-header">
+        <div>
+          <div class="psico-name" id="psico-name">Vermelho</div>
+          <div class="psico-emo" id="psico-emo">Paixão, energia, perigo, amor</div>
+        </div>
+      </div>
+      <div class="psico-cards" id="psico-cards"></div>
+      <div class="info-box" style="margin-top:12px">
+        <strong>Nota cultural:</strong> as associações emocionais das cores variam entre culturas. No Brasil, preto remete ao luto; no Japão, é o branco. No Oriente, vermelho simboliza alegria e prosperidade.
+      </div>
+    </div>
+
+    <!-- ── PROPRIEDADES ── -->
+    <div class="tab-pane" id="pane-propriedades">
+      <div class="sec-title">Dados técnicos da cor selecionada</div>
+      <div class="prop-swatch" id="prop-swatch" onclick="copySwatch()"></div>
+      <div class="prop-table" id="prop-table"></div>
+      <div class="prop-desc" id="prop-desc"></div>
+    </div>
+
+    <!-- ── TEORIA ── -->
+    <div class="tab-pane" id="pane-teoria">
+      <div class="sec-title">Fundamentos da Teoria das Cores</div>
+
+      <div class="info-box" style="margin-bottom:12px">
+        <strong>Cores Primárias (RYB — pigmento):</strong> Vermelho, Amarelo e Azul não podem ser criados pela mistura de outras cores. Toda a paleta de um pintor deriva delas.
+      </div>
+      <div class="info-box" style="margin-bottom:12px">
+        <strong>Cores Secundárias:</strong> Laranja (Vermelho + Amarelo), Verde (Amarelo + Azul), Violeta (Azul + Vermelho). Surgem da mistura de dois primários em partes iguais.
+      </div>
+      <div class="info-box" style="margin-bottom:12px">
+        <strong>Cores Terciárias:</strong> Vermelho-laranja, Amarelo-laranja, Amarelo-verde, Azul-verde, Azul-violeta, Vermelho-violeta. Surgem da mistura de um primário com um secundário adjacente.
+      </div>
+      <div class="info-box" style="margin-bottom:12px">
+        <strong>Temperatura:</strong> Cores quentes (vermelho, laranja, amarelo) avançam no plano pictórico — parecem mais próximas. Cores frias (azul, verde, violeta) recuam — criam profundidade. Monet explorou esse princípio nas Ninféias.
+      </div>
+      <div class="info-box" style="margin-bottom:12px">
+        <strong>Matiz, Saturação e Valor:</strong> Matiz = qual cor. Saturação = intensidade (vivo × apagado). Valor/Luminosidade = claro × escuro. Tint = cor + branco. Shade = cor + preto. Tone = cor + cinza.
+      </div>
+      <div class="info-box">
+        <strong>Contraste simultâneo (Chevreul):</strong> Uma cor parece diferente dependendo da cor que a rodeia. Uma borda cinza parece esverdeada ao lado do vermelho e avermelhada ao lado do verde — ilusão óptica estudada pelos Impressionistas.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast de cópia -->
+<div class="toast" id="toast">✓ Cor copiada!</div>
+
+<script>
+// ─── Constantes ───────────────────────────────────────────────
+const PAINT_COLORS = [
+  {name:'Vermelho cádmio',   h:5,   s:95, l:48},
+  {name:'Vermelho carmim',   h:350, s:88, l:42},
+  {name:'Laranja',           h:25,  s:95, l:52},
+  {name:'Amarelo cádmio',    h:52,  s:98, l:52},
+  {name:'Amarelo ocre',      h:40,  s:70, l:48},
+  {name:'Verde esmeralda',   h:150, s:75, l:38},
+  {name:'Verde oliva',       h:80,  s:55, l:36},
+  {name:'Azul cerúleo',      h:205, s:80, l:50},
+  {name:'Azul ultramarino',  h:228, s:85, l:38},
+  {name:'Violeta',           h:272, s:72, l:45},
+  {name:'Marrom terra',      h:25,  s:60, l:30},
+  {name:'Preto marfim',      h:0,   s:0,  l:10},
+  {name:'Branco titânio',    h:0,   s:0,  l:96},
+  {name:'Cinza neutro',      h:0,   s:0,  l:55},
+  {name:'Rosa magenta',      h:320, s:80, l:52},
+  {name:'Azul prussiano',    h:210, s:90, l:22},
+  {name:'Verde veronês',     h:165, s:65, l:40},
+  {name:'Laranja queimado',  h:18,  s:85, l:38},
+];
+
+const HARMONY_INFO = {
+  complementar: {
+    desc:'<strong>Complementares:</strong> cores opostas no círculo cromático — máximo contraste. Criam vibração visual quando justapostas. Usadas para destaque e tensão. Ex.: Monet pintava sombras roxas no chão alaranjado dos campos — complementar cria luminosidade.',
+    count: 2,
+  },
+  análoga: {
+    desc:'<strong>Análogas:</strong> 3 cores adjacentes no círculo — harmonia natural e suave. Criam sensação de unidade e coesão. Presente em paisagens (céu azul + horizonte verde-azulado + verde da grama). Muito usada em ambientes relaxantes.',
+    count: 3,
+  },
+  triádica: {
+    desc:'<strong>Triádica:</strong> 3 cores equidistantes (120° cada). Vibrante e equilibrada. Usada em arte popular, design de identidade e artes cênicas. Ex.: Vermelho + Amarelo + Azul — as três primárias formam a tríade mais pura.',
+    count: 3,
+  },
+  split: {
+    desc:'<strong>Split-complementar:</strong> uma cor + as duas adjacentes à sua complementar. Mais suave que o complementar direto, mantendo o contraste visual. Opção versátil para composições dinâmicas sem tensão excessiva.',
+    count: 3,
+  },
+  tetrádica: {
+    desc:'<strong>Tetrádica (retângulo):</strong> 4 cores formando 2 pares complementares. Riquíssima em possibilidades, exige equilíbrio cuidadoso — uma cor deve dominar. Mondrian usou a tétrade primária: vermelho, amarelo, azul e branco/preto.',
+    count: 4,
+  },
+  monocromática: {
+    desc:'<strong>Monocromática:</strong> variações de um único matiz — diferentes saturações e valores (claro/escuro). Elegante, coesa e sofisticada. Rothko criou campos de cor monocromáticos de impacto espiritual imenso com apenas pequenas variações tonais.',
+    count: 4,
+  },
+};
+
+const PSICO_DATA = {
+  0:   {nome:'Vermelho', emo:'Paixão, energia, urgência, amor, perigo', arte:'Delacroix usou o vermelho para transmitir revolução e paixão. Rothko empregou campos vermelhos para evocar tensão emocional intensa — visitantes relatam ansiedade diante de suas obras.', cult:'No Oriente, vermelho simboliza felicidade e prosperidade (casamentos). No Ocidente, associa-se ao perigo (sinais de trânsito) e ao amor.'},
+  30:  {nome:'Laranja',  emo:'Calor, criatividade, entusiasmo, sociabilidade', arte:'Presente nas fogueiras e campos de girassóis de Van Gogh. Os fauves (Matisse, Derain) usaram o laranja de forma anti-naturalista para expressar emoção crua e alegria vital.', cult:'Na Índia, cor sagrada do Hinduísmo (vestes de monges). No Ocidente, associado ao outono, à festividade e ao Halloween.'},
+  60:  {nome:'Amarelo',  emo:'Alegria, otimismo, atenção, criatividade, traição', arte:'Van Gogh pintou quartos, campos e girassóis em amarelo — cor de esperança e de ansiedade simultaneamente. Ele escrevia ao irmão Theo sobre o amarelo como cor do sol do sul da França.', cult:'No Egito, associado ao ouro e à eternidade. No Brasil, à riqueza (bandeira nacional). Em algumas culturas asiáticas, à realeza imperial.'},
+  120: {nome:'Verde',    emo:'Natureza, equilíbrio, saúde, esperança, crescimento', arte:'Constable e os paisagistas românticos elevaram o verde como cor da natureza sublime. Paul Gauguin usou verdes intensos em suas paisagens taitianas — natureza exuberante e primordial.', cult:'No Islã, cor sagrada de Maomé. No Ocidente, cor da ecologia e do movimento ambiental. Na Irlanda, símbolo da identidade nacional.'},
+  180: {nome:'Ciano',    emo:'Calma, frescor, confiança, modernidade tecnológica', arte:'Presente no azul-esverdeado das piscinas californianas de David Hockney — modernidade, artifício e superfície reluzente. Associado à tecnologia digital e à comunicação contemporânea.', cult:'Cor dominante na identidade visual de empresas de tecnologia (Twitter/X, Microsoft). Evoca frescor, água e confiança.'},
+  240: {nome:'Azul',     emo:'Calma, confiança, tristeza, infinito, espiritualidade', arte:'Yves Klein criou o IKB (International Klein Blue) — azul ultramarino que "desmaterializa" a superfície. Monet pintou a Catedral de Rouen em azul acinzentado — vibração atmosférica da pedra.', cult:'Cor da nobreza europeia (sangue azul). Azul de Minas — a cerâmica de Portinari. No Egito, cor dos deuses e do Nilo sagrado.'},
+  300: {nome:'Violeta',  emo:'Mistério, espiritualidade, criatividade, luxo, transformação', arte:'Monet pintou a Catedral de Rouen em violeta ao entardecer. Os Impressionistas descobriram o violeta nas sombras — em vez do preto tradicional, as sombras têm cor e luz refletida.', cult:'Cor imperial romana — tinta cara extraída do molusco múrex. Hoje: espiritualidade (Quaresma), contracultura e criatividade.'},
+};
+
+// ─── Estado ───────────────────────────────────────────────────
+let H = 0, S = 100, L = 50;
+let activeMixSlot = 'a';
+let mixA = null, mixB = null;
+let currentHarmony = 'complementar';
+
+// ─── Utilitários ─────────────────────────────────────────────
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * c).toString(16).padStart(2, '0');
+  };
+  return '#' + f(0) + f(8) + f(4);
+}
+
+function getLum(h, s, l) { return l < 50 ? '#fff' : '#111'; }
+
+function norm(h) { return ((h % 360) + 360) % 360; }
+
+// ─── Wheel drawing ────────────────────────────────────────────
+function drawWheel(canvasId, markers = []) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const cx = c.width / 2, cy = c.height / 2, r = cx - 4;
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  // Draw hue gradient ring
+  for (let angle = 0; angle < 360; angle += 1) {
+    const startRad = (angle - 1) * Math.PI / 180;
+    const endRad   = (angle + 1) * Math.PI / 180;
+
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.5, `hsl(${angle},100%,50%)`);
+    grad.addColorStop(1, `hsl(${angle},100%,50%)`);
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startRad, endRad);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  // Dark outer ring (value)
+  const darkRing = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r);
+  darkRing.addColorStop(0, 'transparent');
+  darkRing.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = darkRing; ctx.fill();
+
+  // Draw markers
+  markers.forEach(m => {
+    const rad = (m.h - 90) * Math.PI / 180;
+    const dist = r * 0.68;
+    const mx = cx + Math.cos(rad) * dist;
+    const my = cy + Math.sin(rad) * dist;
+
+    ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2);
+    ctx.fillStyle = hslToHex(m.h, m.s || 100, m.l || 50); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  });
+}
+
+// ─── setColor ────────────────────────────────────────────────
+function setColor(h, s, l, skipSliders) {
+  H = h; S = s; L = l;
+  const hex = hslToHex(h, s, l);
+
+  // Swatch
+  const sw = document.getElementById('selected-swatch');
+  sw.style.background = hex;
+  sw.style.color = getLum(h, s, l);
+  document.getElementById('selected-hex').textContent = hex.toUpperCase();
+
+  // Sliders
+  if (!skipSliders) {
+    document.getElementById('sl-h').value = h;
+    document.getElementById('sl-s').value = s;
+    document.getElementById('sl-l').value = l;
+  }
+  document.getElementById('v-h').textContent = h + '°';
+  document.getElementById('v-s').textContent = s + '%';
+  document.getElementById('v-l').textContent = l + '%';
+
+  // Update S slider gradient
+  const slS = document.getElementById('sl-s');
+  slS.style.background = `linear-gradient(to right, hsl(${h},0%,${l}%), hsl(${h},100%,${l}%))`;
+  const slL = document.getElementById('sl-l');
+  slL.style.background = `linear-gradient(to right, #000, hsl(${h},${s}%,50%), #fff)`;
+
+  drawWheel('wheel', [{ h, s, l }]);
+  updateHarmony();
+  updatePsico();
+  updateProps();
+}
+
+function updateFromHSL() {
+  const h = +document.getElementById('sl-h').value;
+  const s = +document.getElementById('sl-s').value;
+  const l = +document.getElementById('sl-l').value;
+  setColor(h, s, l, true);
+}
+
+// ─── Wheel click ─────────────────────────────────────────────
+document.getElementById('wheel').addEventListener('click', e => {
+  const c = document.getElementById('wheel');
+  const rect = c.getBoundingClientRect();
+  const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
+  const x = (e.clientX - rect.left) * scaleX - c.width / 2;
+  const y = (e.clientY - rect.top)  * scaleY - c.height / 2;
+  const r = Math.sqrt(x * x + y * y);
+  const maxR = c.width / 2 - 4;
+  if (r > maxR) return;
+
+  let angle = Math.atan2(y, x) * 180 / Math.PI + 90;
+  if (angle < 0) angle += 360;
+  const dist = Math.min(r / maxR, 1);
+
+  setColor(Math.round(angle) % 360, Math.round(dist * 100), 50);
+});
+
+// ─── Paint palette ────────────────────────────────────────────
+function buildPalette() {
+  const g = document.getElementById('paint-palette');
+  g.innerHTML = PAINT_COLORS.map((c, i) => `
+    <div class="paint-dot" style="background:hsl(${c.h},${c.s}%,${c.l}%)"
+         onclick="pickPaint(${i})" title="${c.name}">
+      <div class="paint-tooltip">${c.name}</div>
+    </div>`).join('');
+}
+
+function pickPaint(i) {
+  const c = PAINT_COLORS[i];
+  document.querySelectorAll('.paint-dot').forEach((d, idx) => d.classList.toggle('active', idx === i));
+  setColor(c.h, c.s, c.l);
+
+  // Also assign to active mix slot
+  const slotId = 'mix-' + activeMixSlot;
+  const slot = document.getElementById(slotId);
+  slot.style.background = `hsl(${c.h},${c.s}%,${c.l}%)`;
+  slot.classList.add('filled');
+  slot.querySelector('span').style.display = 'none';
+
+  if (activeMixSlot === 'a') mixA = c; else mixB = c;
+  mixColors();
+}
+
+function selectMixSlot(s) {
+  activeMixSlot = s;
+  document.getElementById('mix-a').classList.toggle('selected', s === 'a');
+  document.getElementById('mix-b').classList.toggle('selected', s === 'b');
+}
+
+function mixColors() {
+  if (!mixA || !mixB) return;
+  let mH = (mixA.h + mixB.h) / 2;
+  if (Math.abs(mixA.h - mixB.h) > 180) mH = (mH + 180) % 360;
+  const mS = (mixA.s + mixB.s) / 2;
+  const mL = (mixA.l + mixB.l) / 2;
+  const hex = hslToHex(Math.round(mH), Math.round(mS), Math.round(mL));
+  const res = document.getElementById('mix-result');
+  res.style.background = hex;
+  res.textContent = '';
+  res.style.border = '1px solid rgba(255,255,255,0.2)';
+  document.getElementById('mix-name').textContent =
+    `${mixA.name} + ${mixB.name} → ${hex.toUpperCase()}`;
+}
+
+// ─── Harmonies ───────────────────────────────────────────────
+function getHarmonyColors(h, s, l, type) {
+  if (type === 'complementar')   return [{ h: norm(h), s, l }, { h: norm(h + 180), s, l }];
+  if (type === 'análoga')        return [{ h: norm(h - 30), s, l }, { h: norm(h), s, l }, { h: norm(h + 30), s, l }];
+  if (type === 'triádica')       return [{ h: norm(h), s, l }, { h: norm(h + 120), s, l }, { h: norm(h + 240), s, l }];
+  if (type === 'split')          return [{ h: norm(h), s, l }, { h: norm(h + 150), s, l }, { h: norm(h + 210), s, l }];
+  if (type === 'tetrádica')      return [norm(h), norm(h+90), norm(h+180), norm(h+270)].map(hh => ({ h: hh, s, l }));
+  if (type === 'monocromática')  return [
+    { h, s, l: Math.max(15, l - 25) },
+    { h, s, l },
+    { h, s: Math.max(20, s - 30), l: Math.min(80, l + 20) },
+    { h, s: 15, l: Math.min(88, l + 38) },
+  ];
+  return [];
+}
+
+function updateHarmony() {
+  const colors = getHarmonyColors(H, S, L, currentHarmony);
+  const sw = document.getElementById('harmony-swatches');
+  sw.innerHTML = colors.map(c => {
+    const hex = hslToHex(c.h, c.s, c.l);
+    return `
+      <div class="harm-sw-wrap">
+        <div class="harm-sw" style="background:${hex}"
+             onclick="setColor(${c.h},${c.s},${c.l})"
+             title="Clique para selecionar"></div>
+        <div class="harm-sw-hex">${hex.toUpperCase()}</div>
+      </div>`;
+  }).join('');
+
+  const info = HARMONY_INFO[currentHarmony];
+  document.getElementById('harmony-info').innerHTML = info.desc;
+  drawWheel('harmony-wheel', colors);
+}
+
+function setHarmony(type, btn) {
+  currentHarmony = type;
+  document.querySelectorAll('.harm-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateHarmony();
+}
+
+// ─── Psychology ───────────────────────────────────────────────
+function updatePsico() {
+  const keys = Object.keys(PSICO_DATA).map(Number).sort((a, b) => a - b);
+  let nearest = keys[0];
+  let minDiff = 360;
+  keys.forEach(k => {
+    const diff = Math.min(Math.abs(H - k), 360 - Math.abs(H - k));
+    if (diff < minDiff) { minDiff = diff; nearest = k; }
+  });
+  const p = PSICO_DATA[nearest];
+  const hex = hslToHex(H, S, L);
+
+  const header = document.getElementById('psico-header');
+  header.style.borderLeftColor = hex;
+  document.getElementById('psico-name').textContent = p.nome;
+  document.getElementById('psico-emo').textContent = p.emo;
+
+  document.getElementById('psico-cards').innerHTML = `
+    <div class="psico-card">
+      <div class="psico-card-title">🎨 Na História da Arte</div>
+      <div class="psico-card-text">${p.arte}</div>
+    </div>
+    <div class="psico-card">
+      <div class="psico-card-title">🌍 Contexto Cultural</div>
+      <div class="psico-card-text">${p.cult}</div>
+    </div>`;
+}
+
+// ─── Properties ───────────────────────────────────────────────
+function updateProps() {
+  const hex = hslToHex(H, S, L);
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+
+  const temp = (H < 60 || H > 300) ? '🔥 Quente' : (H > 90 && H < 270) ? '❄️ Fria' : '⚖️ Neutra';
+  const cat  = S < 15 ? 'Acromática (sem cor)' :
+               L < 20 ? 'Shade (cor + preto)' :
+               L > 80 ? 'Tint (cor + branco)' :
+               S < 40 ? 'Tone (cor + cinza)' : 'Saturada / Pura';
+
+  const sw = document.getElementById('prop-swatch');
+  sw.style.background = hex;
+  sw.style.color = getLum(H, S, L);
+  sw.textContent = hex.toUpperCase();
+
+  document.getElementById('prop-table').innerHTML = `
+    <div class="prop-row"><span class="prop-key">HEX</span><span class="prop-val">${hex.toUpperCase()}</span></div>
+    <div class="prop-row"><span class="prop-key">RGB</span><span class="prop-val">rgb(${r}, ${g}, ${b})</span></div>
+    <div class="prop-row"><span class="prop-key">HSL</span><span class="prop-val">hsl(${H}°, ${S}%, ${L}%)</span></div>
+    <div class="prop-row"><span class="prop-key">Matiz</span><span class="prop-val">${H}°</span></div>
+    <div class="prop-row"><span class="prop-key">Saturação</span><span class="prop-val">${S}%</span></div>
+    <div class="prop-row"><span class="prop-key">Luminosidade</span><span class="prop-val">${L}%</span></div>
+    <div class="prop-row"><span class="prop-key">Temperatura</span><span class="prop-val">${temp}</span></div>
+    <div class="prop-row"><span class="prop-key">Categoria</span><span class="prop-val">${cat}</span></div>`;
+
+  const descs = {
+    'Acromática (sem cor)': '<strong>Cor acromática:</strong> sem matiz dominante — escala de cinzas do preto ao branco. Usada para equilíbrio, neutralidade e fundo em composições. Mondrian usou o branco e o preto como "não-cores" estruturantes.',
+    'Shade (cor + preto)': '<strong>Shade:</strong> cor com preto adicionado — mais profunda, dramática e intensa. Rembrandt dominava os shades escuros para criar profundidade psicológica. As sombras de Caravaggio são shades extremos.',
+    'Tint (cor + branco)': '<strong>Tint:</strong> cor com branco adicionado — mais suave, etérea e delicada. Comum nas pinturas pastéis dos Impressionistas e nas aquarelas transparentes. Renoir usava tints nas peles dos seus retratos.',
+    'Tone (cor + cinza)': '<strong>Tone:</strong> cor com cinza adicionado — reduz a saturação mantendo o valor. Sofisticada e sutil. Turner usava tons acinzentados em suas névoas atmosféricas sobre o Tâmisa.',
+    'Saturada / Pura': '<strong>Cor pura e saturada:</strong> máxima intensidade do matiz. Impacto visual imediato — Matisse e os Fauves celebravam a cor pura como emoção direta, sem mediação da natureza.',
+  };
+  document.getElementById('prop-desc').innerHTML = descs[cat] || '';
+}
+
+// ─── Tab switch ───────────────────────────────────────────────
+function switchTab(btn, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pane-' + id).classList.add('active');
+}
+
+// ─── Copy ─────────────────────────────────────────────────────
+function copySwatch() {
+  const hex = hslToHex(H, S, L).toUpperCase();
+  navigator.clipboard?.writeText(hex).catch(() => {});
+  const t = document.getElementById('toast');
+  t.textContent = `✓ ${hex} copiado!`;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ─── Init ─────────────────────────────────────────────────────
+buildPalette();
+selectMixSlot('a');
+setColor(0, 100, 50);
+</script>
+</body>
+</html>
